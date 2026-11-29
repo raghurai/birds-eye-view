@@ -44,10 +44,12 @@
   .badge { position: absolute; top: -10px; right: -10px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
   .iconbtn { all: unset; width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); cursor: pointer; }
   .iconbtn:hover, .iconbtn:focus-visible { background: var(--well); color: var(--ink); }
-  .showpanel { height: 32px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; background: #fff; color: var(--ink); display: flex; align-items: center; gap: 6px; }
-  .showpanel[hidden] { display: none; }
-  .showpanel:hover { background: var(--well); }
-  .showpanel span { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #C93400; color: #fff; font-size: 11px; display: grid; place-items: center; }
+  .rail { all: unset; width: 44px; flex-shrink: 0; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 22px; cursor: pointer; color: var(--muted); }
+  .rail[hidden] { display: none; }
+  .rail:hover, .rail:focus-visible { background: var(--well); color: var(--ink); }
+  .rail .rc { min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #C93400; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .rail .rc:empty { display: none; }
+  .rail .rt { writing-mode: vertical-rl; font-size: 13px; font-weight: 600; color: var(--ink); }
   aside[hidden] { display: none; }
   aside { width: 400px; flex-shrink: 0; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
   aside h2 { margin: 0; font-size: 20px; }
@@ -82,13 +84,13 @@
     <button class="primary" id="go" type="submit">View flow</button>
   </form>
   <div class="stats" id="stats"></div>
-  <button class="showpanel" id="showPanel" type="button" aria-label="Show missing screens panel" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2l-4 4 4 4"/></svg>Missing screens <span id="showCount"></span></button>
 </header>
 <main>
   <div id="map"><div class="empty" id="intro">
     <h1>See the logic and the holes in any prototype</h1>
     <p class="sub">Paste a link to a prototype built with Claude, Cursor, Lovable, v0 or Bolt, live or on localhost. Bird’s eye view clicks through every screen, maps the flow, then tries the unhappy paths to find what was never designed: error states, validation and error messages.</p>
   </div><div id="stage" hidden><svg id="edges"></svg></div></div>
+  <button class="rail" id="showPanel" type="button" aria-label="Show missing screens panel" title="Show panel" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2l-4 4 4 4"/></svg><span class="rc" id="showCount"></span><span class="rt">Missing screens</span></button>
   <aside id="panel">
     <div style="padding:24px 24px 12px;position:relative">
       <button class="iconbtn" id="hidePanel" type="button" aria-label="Hide panel" title="Hide panel" style="position:absolute;top:20px;right:16px"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2l4 4-4 4"/></svg></button>
@@ -354,8 +356,7 @@ function scrollToFocus() {
 $('hidePanel').onclick = () => {
   $('panel').hidden = true;
   $('showCount').textContent = data ? String(data.issues.length) : '';
-  $('showCount').hidden = !data;
-  $('showPanel').hidden = false; $('showPanel').focus();
+    $('showPanel').hidden = false; $('showPanel').focus();
 };
 $('showPanel').onclick = () => { $('panel').hidden = false; $('showPanel').hidden = true; $('hidePanel').focus(); };
 
