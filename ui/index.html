@@ -42,6 +42,13 @@
   .node.dim { opacity: .3; }
   .node.focus { box-shadow: 0 0 0 3px var(--blue), 0 1px 3px rgba(0,0,0,.08); }
   .badge { position: absolute; top: -10px; right: -10px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .iconbtn { all: unset; width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); cursor: pointer; }
+  .iconbtn:hover, .iconbtn:focus-visible { background: var(--well); color: var(--ink); }
+  .showpanel { height: 32px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; background: #fff; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .showpanel[hidden] { display: none; }
+  .showpanel:hover { background: var(--well); }
+  .showpanel span { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #C93400; color: #fff; font-size: 11px; display: grid; place-items: center; }
+  aside[hidden] { display: none; }
   aside { width: 400px; flex-shrink: 0; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
   aside h2 { margin: 0; font-size: 20px; }
   .sub { font-size: 13px; color: var(--muted); }
@@ -75,15 +82,17 @@
     <button class="primary" id="go" type="submit">View flow</button>
   </form>
   <div class="stats" id="stats"></div>
+  <button class="showpanel" id="showPanel" type="button" hidden>Missing screens <span id="showCount"></span></button>
 </header>
 <main>
   <div id="map"><div class="empty" id="intro">
     <h1>See the logic and the holes in any prototype</h1>
     <p class="sub">Paste a link to a prototype built with Claude, Cursor, Lovable, v0 or Bolt, live or on localhost. Bird’s eye view clicks through every screen, maps the flow, then tries the unhappy paths to find what was never designed: error states, validation and error messages.</p>
   </div><div id="stage" hidden><svg id="edges"></svg></div></div>
-  <aside>
-    <div style="padding:24px 24px 12px">
-      <h2 id="ih">Missing screens</h2>
+  <aside id="panel">
+    <div style="padding:24px 24px 12px;position:relative">
+      <button class="iconbtn" id="hidePanel" type="button" aria-label="Close panel" title="Close panel" style="position:absolute;top:20px;right:16px"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+      <h2 id="ih" style="padding-right:32px">Missing screens</h2>
       <div class="sub" id="isub">Run a scan to see which screens and states are missing.</div>
     </div>
     <div id="status" hidden></div>
@@ -253,8 +262,20 @@ function drawMap() {
 
   // stagger arrows that share a side so they don't sit on top of each other
   const outN = {}, inN = {}, laneN = {}, backLabels = new Set();
+  // Links that appear on most screens (a sidebar or tab bar) would draw an arrow from every card.
+  // Keep only the one from the screen nearest the start and list the rest in a note instead.
+  const depth = Object.fromEntries(data.states.map((s) => [s.id, s.depth]));
+  const groups = {};
+  for (const e of data.edges) if (e.from !== e.to) (groups[e.label + '→' + e.to] = groups[e.label + '→' + e.to] || []).push(e);
+  const hidden = new Set(), navLabels = new Set();
+  for (const g of Object.values(groups)) {
+    if (g.length < Math.max(3, Math.ceil(data.states.length / 2))) continue;
+    g.sort((x, y) => depth[x.from] - depth[y.from]).slice(1).forEach((e) => hidden.add(e));
+    navLabels.add(g[0].label);
+  }
+  if (navLabels.size) addLabel(X0, h - 44, 'Shared navigation (' + [...navLabels].join(', ') + ') is on every screen. Shown once.', 'back', false, 600);
   for (const e of data.edges) {
-    if (e.from === e.to) continue;
+    if (e.from === e.to || hidden.has(e)) continue;
     const a = pos[e.from], b = pos[e.to];
     const dim = focus && !(focus.has(e.from) && focus.has(e.to));
     if (b.x > a.x) {
@@ -328,6 +349,15 @@ function scrollToFocus() {
   const n = document.querySelector('.node.focus');
   if (n) n.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
 }
+
+// Close and reopen the missing-screens panel; the header button shows the count while it's closed.
+$('hidePanel').onclick = () => {
+  $('panel').hidden = true;
+  $('showCount').textContent = data ? String(data.issues.length) : '';
+  $('showCount').hidden = !data;
+  $('showPanel').hidden = false; $('showPanel').focus();
+};
+$('showPanel').onclick = () => { $('panel').hidden = false; $('showPanel').hidden = true; $('hidePanel').focus(); };
 
 // Demo mode: the hosted page (GitHub Pages) can't run a headless browser, so it shows
 // a saved scan of the bundled sample prototype instead.
