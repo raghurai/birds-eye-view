@@ -333,9 +333,15 @@ function scrollToFocus() {
 // a saved scan of the bundled sample prototype instead.
 const DEMO = location.hostname.endsWith('github.io') || new URLSearchParams(location.search).has('demo');
 if (DEMO) {
-  const note = el('div', { style: 'padding:10px 24px;background:#E5F0FC;color:#0058B9;font-size:13px;border-bottom:1px solid #CCE0F7' },
-    'Live demo: a saved scan of the sample prototype. To scan your own links, run Bird’s eye view on your computer. ',
-    el('a', { href: 'https://github.com/raghurai/birds-eye-view#run-it', style: 'color:#0058B9;font-weight:600' }, 'Setup takes 2 minutes →'));
+  const close = el('button', { type: 'button', 'aria-label': 'Close', style: 'all:unset;margin-left:auto;width:28px;height:28px;flex-shrink:0;border-radius:6px;display:grid;place-items:center;cursor:pointer' });
+  close.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#0058B9" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
+  close.onmouseenter = () => { close.style.background = '#CCE0F7'; };
+  close.onmouseleave = () => { close.style.background = ''; };
+  const note = el('div', { style: 'display:flex;align-items:center;gap:12px;padding:5px 12px 5px 24px;background:#E5F0FC;color:#0058B9;font-size:13px;border-bottom:1px solid #CCE0F7' },
+    el('span', {}, 'Live demo: a saved scan of the sample prototype. To scan your own links, run Bird’s eye view on your computer. ',
+      el('a', { href: 'https://github.com/raghurai/birds-eye-view#run-it', style: 'color:#0058B9;font-weight:600' }, 'Setup takes 2 minutes →')),
+    close);
+  close.onclick = () => note.remove();
   document.body.insertBefore(note, document.querySelector('main'));
   $('url').value = 'http://localhost:5173/app';
   $('url').readOnly = true;
