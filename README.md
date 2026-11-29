@@ -1,5 +1,7 @@
 # Bird's eye view
 
+**Live demo: https://raghurai.github.io/birds-eye-view/**
+
 See any prototype from above. Paste a link to a prototype built with Claude, Cursor, Lovable, v0 or Bolt (live or on localhost). Bird's eye view clicks through every screen, maps the flow, then tries the unhappy paths and shows only what's **missing**:
 
 - **Error state** – what happens when data fails to load
