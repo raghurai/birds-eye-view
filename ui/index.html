@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird’s eye view</title>
+<style>
+  :root {
+    --ink: #1D1D1F; --muted: #6E6E73; --line: #E5E5EA; --line2: #D2D2D7; --bg: #FBFBFD; --well: #F5F5F7;
+    --blue: #0071E3; --blue-tint: #E5F0FC; --blue-ink: #0058B9;
+    --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); height: 100vh; display: flex; flex-direction: column; }
+  header { height: 64px; flex-shrink: 0; display: flex; align-items: center; gap: 16px; padding: 0 24px; background: #fff; border-bottom: 1px solid var(--line); }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+  .logo i { width: 26px; height: 26px; border-radius: 8px; background: var(--ink); display: grid; place-items: center; }
+  form { flex: 1; display: flex; gap: 8px; max-width: 720px; }
+  input[type=url] { flex: 1; height: 40px; border: 1px solid var(--line2); border-radius: 10px; padding: 0 12px; font: 15px var(--font); color: var(--ink); }
+  button { font: 600 14px var(--font); cursor: pointer; }
+  .primary { height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; }
+  .primary:disabled { background: #99C7F1; cursor: default; }
+  .stats { margin-left: auto; display: flex; gap: 16px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .stats b { color: var(--ink); }
+  main { flex: 1; display: flex; min-height: 0; }
+  #map { flex: 1; min-width: 0; position: relative; overflow: auto; background-color: var(--well); background-image: radial-gradient(var(--line2) 1px, transparent 1px); background-size: 20px 20px; }
+  #stage { position: relative; }
+  #edges { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .node { position: absolute; width: 200px; border-radius: 12px; background: #fff; border: 1px solid var(--line2); box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow: visible; transition: opacity .2s, box-shadow .2s; cursor: pointer; padding: 0; text-align: left; font: inherit; color: inherit; }
+  .node img { display: block; width: 100%; height: 125px; object-fit: cover; object-position: top; border-radius: 11px 11px 0 0; border-bottom: 1px solid var(--line); background: var(--well); }
+  .node .t { padding: 8px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .node .r { padding: 0 10px 8px; margin-top: -4px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .elabel { position: absolute; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #fff; border: 1px solid var(--line); color: var(--ink); pointer-events: auto; }
+  .elabel.back { color: var(--muted); }
+  .elabel.miss { color: #8A2400; background: #FFF8F3; border-color: #F3C9B0; }
+  .ghost { position: absolute; width: 200px; height: 100px; border-radius: 12px; border: 1.5px dashed #C93400; background: #FFF8F3; padding: 12px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: opacity .2s, box-shadow .2s; }
+  .ghost .gk { font-size: 11px; font-weight: 700; color: #8A2400; }
+  .ghost .gt { font-size: 13px; font-weight: 600; line-height: 1.3; }
+  .ghost.dim { opacity: .3; }
+  .ghost.focus { box-shadow: 0 0 0 3px var(--blue); }
+  .node.start::before { content: 'Start'; position: absolute; top: 8px; left: 8px; z-index: 1; font-size: 11px; font-weight: 600; color: #fff; background: var(--ink); padding: 2px 8px; border-radius: 6px; }
+  .node.dim { opacity: .3; }
+  .node.focus { box-shadow: 0 0 0 3px var(--blue), 0 1px 3px rgba(0,0,0,.08); }
+  .badge { position: absolute; top: -10px; right: -10px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  aside { width: 400px; flex-shrink: 0; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  aside h2 { margin: 0; font-size: 20px; }
+  .sub { font-size: 13px; color: var(--muted); }
+  #issues { flex: 1; overflow-y: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .issue { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; }
+  .issue.on { border: 2px solid var(--blue); background: #F5F9FF; }
+  .issue > button { all: unset; display: flex; gap: 12px; width: 100%; cursor: pointer; }
+  .num { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .kind { align-self: flex-start; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .ititle { font-size: 14px; font-weight: 600; }
+  .more { padding: 10px 0 0 36px; font-size: 13px; line-height: 1.5; display: none; }
+  .issue.on .more { display: block; }
+  .more p { margin: 0 0 6px; }
+  .muted { color: var(--muted); }
+  .empty { margin: auto; text-align: center; max-width: 440px; padding: 40px; }
+  .empty h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: -0.01em; }
+  #status { padding: 24px; font-size: 14px; }
+  #status .log { margin-top: 10px; font: 12px ui-monospace, Menlo, monospace; color: var(--muted); white-space: pre-wrap; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line2); border-top-color: var(--blue); border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -2px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  .err { color: #B0000F; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.5c2.3-2.2 4.7-2.2 7 0c2.3-2.2 4.7-2.2 7 0"/><path d="M2.5 15s3.6-5 9.5-5 9.5 5 9.5 5-3.6 5-9.5 5-9.5-5-9.5-5z"/><circle cx="12" cy="15" r="2.3"/></svg></i>Bird’s eye view</div>
+  <form id="f">
+    <label for="url" style="position:absolute;left:-9999px">Prototype link</label>
+    <input id="url" type="url" required placeholder="Paste a prototype link: http://localhost:3000, a Claude artifact, a Vercel preview…">
+    <button class="primary" id="go" type="submit">View flow</button>
+  </form>
+  <div class="stats" id="stats"></div>
+</header>
+<main>
+  <div id="map"><div class="empty" id="intro">
+    <h1>See the logic and the holes in any prototype</h1>
+    <p class="sub">Paste a link to a prototype built with Claude, Cursor, Lovable, v0 or Bolt, live or on localhost. Bird’s eye view clicks through every screen, maps the flow, then tries the unhappy paths to find what was never designed: error states, validation and error messages.</p>
+  </div><div id="stage" hidden><svg id="edges"></svg></div></div>
+  <aside>
+    <div style="padding:24px 24px 12px">
+      <h2 id="ih">Missing screens</h2>
+      <div class="sub" id="isub">Run a scan to see which screens and states are missing.</div>
+    </div>
+    <div id="status" hidden></div>
+    <div id="issues"></div>
+  </aside>
+</main>
+<script>
+const KINDS = {
+  crash:         { label: 'Script error',     fg: '#B0000F', bg: '#FDE8EA', solid: '#D70015' },
+  deadend:       { label: 'Dead end',         fg: '#B0000F', bg: '#FDE8EA', solid: '#D70015' },
+  networkfail:   { label: 'Error state',   fg: '#8A2400', bg: '#FCEEE6', solid: '#C93400' },
+  emptyaccepted: { label: 'Validation',    fg: '#8A2400', bg: '#FCEEE6', solid: '#C93400' },
+  nofeedback:    { label: 'Error message',      fg: '#8A2400', bg: '#FCEEE6', solid: '#C93400' },
+  noop:          { label: 'Does nothing',     fg: '#6B2F8A', bg: '#F5EDFA', solid: '#8944AB' },
+  noback:        { label: 'No way back',      fg: '#0040DD', bg: '#E5EDFC', solid: '#0040DD' },
+  overflow:      { label: 'Small screens',    fg: '#3A3A3C', bg: '#F2F2F7', solid: '#6E6E73' }
+};
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in (attrs || {})) { if (k === 'style') e.style.cssText = attrs[k]; else if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } for (const c of kids) e.append(c); return e; };
+
+let data = null, picked = null;
+
+$('f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  start($('url').value.trim());
+});
+
+function clearResults() {
+  data = null; picked = null;
+  $('issues').replaceChildren();
+  $('stats').replaceChildren();
+  $('stage').hidden = true;
+  $('stage').querySelectorAll('.node').forEach((n) => n.remove());
+  $('edges').innerHTML = '';
+  $('intro').hidden = false;
+  $('ih').textContent = 'Missing screens';
+}
+
+async function start(url) {
+  $('go').disabled = true;
+  clearResults();
+  $('status').hidden = false;
+  $('status').replaceChildren(el('div', {}, el('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Starting…'));
+  $('isub').textContent = 'Clicking through your prototype. This usually takes 1–3 minutes.';
+  const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+  const j = await r.json();
+  if (!r.ok) return fail(j.error);
+  poll(j.id);
+}
+
+async function poll(id) {
+  const r = await fetch('/api/job/' + id);
+  const j = await r.json();
+  if (j.status === 'running') {
+    $('status').replaceChildren(
+      el('div', {}, el('span', { class: 'spinner', 'aria-hidden': 'true' }), (j.last && j.last.text) || 'Working…'),
+      el('div', { class: 'log' }, (j.log || []).join('\n'))
+    );
+    return setTimeout(() => poll(id), 1000);
+  }
+  $('go').disabled = false;
+  if (j.status === 'error') return fail(j.error);
+  if (j.result && j.result.loginWall) return loginWall();
+  $('status').hidden = true;
+  data = j.result; picked = null;
+  render();
+}
+
+function fail(msg) {
+  $('go').disabled = false;
+  $('isub').textContent = '';
+  $('status').hidden = false;
+  $('status').replaceChildren(el('div', { class: 'err' }, 'Couldn’t scan: ' + (msg || 'unknown error')));
+}
+
+function loginWall() {
+  $('isub').textContent = '';
+  $('status').hidden = false;
+  $('status').replaceChildren(
+    el('div', { class: 'err' }, 'This link opens a sign-in or sign-up page, not the prototype.'),
+    el('p', { class: 'sub' }, 'Share the prototype publicly (or use a preview link that doesn’t need an account), then try again. Nothing was checked, so no results are shown.')
+  );
+}
+
+function render() {
+  const s = data.stats;
+  $('stats').replaceChildren(
+    el('span', {}, el('b', {}, String(s.screens)), ' screens'),
+    el('span', {}, el('b', {}, String(s.links)), ' links'),
+    el('span', {}, el('b', {}, String(s.seconds) + 's'), s.truncated ? ' · partial (limit reached)' : '')
+  );
+  $('ih').textContent = data.issues.length ? data.issues.length + ' missing screens' : 'Nothing missing found';
+  $('isub').textContent = data.issues.length ? 'Unhappy paths this prototype doesn’t cover. Each one was tested.' : 'Nothing obvious broke. Coverage: ' + s.screens + ' screens.';
+  drawMap();
+  drawIssues();
+}
+
+// Card size and grid. Gaps between columns and rows are the "channels" arrows run in,
+// so lines never cross a card.
+const W = 200, H = 172, COL = 360, ROW = 270, X0 = 60, Y0 = 80;
+const QUESTION = { networkfail: 'Data fails to load?', emptyaccepted: 'Fields left empty?', nofeedback: 'Fields left empty?' };
+
+function layout() {
+  const cols = {};
+  for (const st of data.states) { (cols[st.depth] = cols[st.depth] || []).push(st); }
+  const pos = {};
+  let maxX = 0, maxY = 0;
+  for (const d in cols) cols[d].forEach((st, i) => {
+    const x = X0 + Number(d) * COL, y = Y0 + i * ROW;
+    pos[st.id] = { x, y }; maxX = Math.max(maxX, x + W); maxY = Math.max(maxY, y + H);
+  });
+  // missing screens get their own row under the map, in the column of the screen they belong to
+  const ghosts = [];
+  const ghostY = maxY + 110;
+  const perCol = {};
+  for (const i of data.issues) {
+    const sid = i.stateIds[i.stateIds.length - 1];
+    const p = pos[sid]; if (!p) continue;
+    const k = perCol[p.x] = (perCol[p.x] || 0) + 1;
+    ghosts.push({ issue: i, from: sid, x: p.x, y: ghostY + (k - 1) * 150 });
+  }
+  const bottom = ghosts.length ? Math.max(...ghosts.map((g) => g.y + 100)) : maxY;
+  return { pos, ghosts, w: maxX + 120, h: bottom + 60 };
+}
+
+function drawMap() {
+  $('intro').hidden = true;
+  const stage = $('stage'); stage.hidden = false;
+  stage.querySelectorAll('.node, .elabel, .ghost').forEach((n) => n.remove());
+  const { pos, ghosts, w, h } = layout();
+  stage.style.width = w + 'px'; stage.style.height = h + 'px';
+  const svg = $('edges'); svg.setAttribute('width', w); svg.setAttribute('height', h);
+  const NS = 'http://www.w3.org/2000/svg';
+  svg.innerHTML = '<defs>' +
+    '<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6E6E73"/></marker>' +
+    '<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#AEAEB2"/></marker>' +
+    '<marker id="arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#C93400"/></marker></defs>';
+  const focus = picked ? new Set(data.issues.find((i) => i.id === picked).stateIds) : null;
+
+  // rounded orthogonal path through a list of points
+  const route = (pts, r = 10) => {
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+      const r1 = Math.min(r, Math.abs(x1 - x0 + y1 - y0) / 2), r2 = Math.min(r, Math.abs(x2 - x1 + y2 - y1) / 2);
+      const ax = x1 - Math.sign(x1 - x0) * r1, ay = y1 - Math.sign(y1 - y0) * r1;
+      const bx = x1 + Math.sign(x2 - x1) * r2, by = y1 + Math.sign(y2 - y1) * r2;
+      d += ` L${ax} ${ay} Q${x1} ${y1} ${bx} ${by}`;
+    }
+    const last = pts[pts.length - 1];
+    return d + ` L${last[0]} ${last[1]}`;
+  };
+  const addPath = (d, kind, dim, tip) => {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke-width', '1.5'); p.setAttribute('stroke-linejoin', 'round');
+    if (kind === 'fwd') { p.setAttribute('stroke', '#6E6E73'); p.setAttribute('marker-end', 'url(#ar)'); }
+    if (kind === 'back') { p.setAttribute('stroke', '#AEAEB2'); p.setAttribute('stroke-dasharray', '4 4'); p.setAttribute('marker-end', 'url(#arb)'); }
+    if (kind === 'miss') { p.setAttribute('stroke', '#C93400'); p.setAttribute('stroke-dasharray', '6 5'); p.setAttribute('marker-end', 'url(#arm)'); }
+    if (dim) p.setAttribute('opacity', '.2');
+    const t = document.createElementNS(NS, 'title'); t.textContent = tip; p.append(t);
+    svg.append(p);
+  };
+  const addLabel = (x, y, text, kind, dim, maxW) => {
+    const l = el('div', { class: 'elabel ' + kind, style: `left:${x}px;top:${y}px;max-width:${maxW || 130}px;${dim ? 'opacity:.25;' : ''}`, title: text }, text);
+    $('stage').append(l);
+  };
+
+  // stagger arrows that share a side so they don't sit on top of each other
+  const outN = {}, inN = {}, laneN = {}, backLabels = new Set();
+  for (const e of data.edges) {
+    if (e.from === e.to) continue;
+    const a = pos[e.from], b = pos[e.to];
+    const dim = focus && !(focus.has(e.from) && focus.has(e.to));
+    if (b.x > a.x) {
+      // forward: out of the right side, down/up the channel next to the source, into the left side
+      const k = outN[e.from] = (outN[e.from] || 0) + 1;
+      const m = inN[e.to] = (inN[e.to] || 0) + 1;
+      const sy = a.y + 40 + (k - 1) * 22, ty = b.y + 40 + (m - 1) * 22;
+      const cx = a.x + W + 24 + (k - 1) * 8;
+      addPath(route([[a.x + W, sy], [cx, sy], [cx, ty], [b.x - 2, ty]]), 'fwd', dim, e.label);
+      addLabel(cx + 8, ty - 22, e.label, 'fwd', dim, b.x - cx - 16);
+    } else {
+      // going back: out of the left side, up the channel left of the source,
+      // along the gap above the target row, down into the target's top
+      const lane = laneN[b.y] = (laneN[b.y] || 0) + 1;
+      const sy = a.y + H - 30;
+      const cx = a.x - 28 - (lane - 1) * 8;
+      const ly = b.y - 28 - (lane - 1) * 10;
+      const tx = b.x + W / 2 + 20 + (lane - 1) * 16;
+      addPath(route([[a.x, sy], [cx, sy], [cx, ly], [tx, ly], [tx, b.y - 2]]), 'back', dim, e.label);
+      // several "Back" arrows into the same screen share one label
+      const lk = e.to + '|' + e.label;
+      if (!backLabels.has(lk)) { backLabels.add(lk); addLabel(Math.min(cx, tx) + Math.abs(cx - tx) / 2 - 40, ly - 20 - (lane - 1) * 10, e.label, 'back', dim, 140); }
+    }
+  }
+
+  // missing screens: dashed boxes under the map, joined to the screen that needs them
+  for (const g of ghosts) {
+    const a = pos[g.from];
+    const dim = focus && !focus.has(g.from);
+    const cx = a.x + W + 12;
+    addPath(route([[a.x + W, a.y + H - 20], [cx, a.y + H - 20], [cx, g.y + 50], [g.x + W + 2, g.y + 50]]), 'miss', dim, QUESTION[g.issue.kind] || 'Missing');
+    addLabel(cx + 8, a.y + H + 8, QUESTION[g.issue.kind] || 'Missing?', 'miss', dim, 140);
+    const k = KINDS[g.issue.kind];
+    const box = el('button', { type: 'button', class: 'ghost' + (picked === g.issue.id ? ' focus' : '') + (dim ? ' dim' : ''), style: `left:${g.x}px;top:${g.y}px` },
+      el('div', { class: 'gk' }, '+ Missing · ' + k.label),
+      el('div', { class: 'gt' }, (() => { const t = g.issue.title.replace(/^Missing:\s*/, ''); return t.charAt(0).toUpperCase() + t.slice(1); })()));
+    box.addEventListener('click', () => { picked = picked === g.issue.id ? null : g.issue.id; drawMap(); drawIssues(); });
+    $('stage').append(box);
+  }
+  const counts = {};
+  for (const i of data.issues) for (const sid of i.stateIds.slice(-1)) (counts[sid] = counts[sid] || []).push(i);
+  for (const st of data.states) {
+    const p = pos[st.id];
+    const n = el('button', { class: 'node' + (st.id === 0 ? ' start' : '') + (focus ? (focus.has(st.id) ? ' focus' : ' dim') : ''), style: `left:${p.x}px;top:${p.y}px`, type: 'button', title: st.url });
+    n.append(el('img', { src: 'data:image/jpeg;base64,' + st.shot, alt: 'Screenshot of ' + st.title }), el('div', { class: 't' }, st.title), el('div', { class: 'r' }, st.route));
+    const mine = counts[st.id];
+    if (mine) { const k = KINDS[mine[0].kind]; n.append(el('div', { class: 'badge', style: 'background:' + k.solid }, String(mine.length))); }
+    n.addEventListener('click', () => { const first = mine && mine[0]; picked = first ? (picked === first.id ? null : first.id) : null; drawMap(); drawIssues(); });
+    $('stage').append(n);
+  }
+}
+
+function drawIssues() {
+  const list = $('issues'); list.replaceChildren();
+  for (const i of data.issues) {
+    const k = KINDS[i.kind];
+    const on = i.id === picked;
+    const card = el('div', { class: 'issue' + (on ? ' on' : '') });
+    const head = el('button', { type: 'button', 'aria-expanded': String(on) },
+      el('div', { class: 'num', style: 'background:' + k.solid }, String(i.id)),
+      el('div', { style: 'display:flex;flex-direction:column;gap:4px;flex:1' },
+        el('span', { class: 'kind', style: `color:${k.fg};background:${k.bg}` }, k.label + (i.proven ? ' · tested' : ' · likely')),
+        el('div', { class: 'ititle' }, i.title)));
+    head.addEventListener('click', () => { picked = on ? null : i.id; drawMap(); drawIssues(); scrollToFocus(); });
+    card.append(head, el('div', { class: 'more' }, el('p', { class: 'muted' }, i.detail), el('p', {}, el('b', {}, 'Suggested fix: '), i.fix)));
+    list.append(card);
+  }
+}
+
+function scrollToFocus() {
+  const n = document.querySelector('.node.focus');
+  if (n) n.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+}
+
+const q = new URLSearchParams(location.search).get('url');
+if (q) { $('url').value = q; start(q); }
+</script>
+</body>
+</html>

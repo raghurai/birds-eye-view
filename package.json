@@ -1,0 +1,17 @@
+{
+  "name": "birds-eye-view",
+  "version": "0.1.0",
+  "description": "Map any live or local prototype and find its missing screens: error states, validation and error messages.",
+  "license": "MIT",
+  "repository": "github:raghurai/birds-eye-view",
+  "type": "module",
+  "bin": { "birdseye": "src/cli.js" },
+  "scripts": {
+    "start": "node src/cli.js",
+    "sample": "node sample/serve.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

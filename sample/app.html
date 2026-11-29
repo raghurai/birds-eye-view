@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Taskly (AI-style sample prototype)</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; color: #1D1D1F; }
+  #root { padding: 40px; max-width: 560px; }
+  .btn { display: inline-block; margin: 6px 6px 0 0; padding: 12px 18px; border-radius: 10px; background: #1D1D1F; color: #fff; font-weight: 600; cursor: pointer; user-select: none; }
+  .btn.ghost { background: #F5F5F7; color: #1D1D1F; }
+  .card { padding: 14px; border: 1px solid #E5E5EA; border-radius: 12px; margin: 8px 0; cursor: pointer; }
+  input { display: block; width: 100%; height: 40px; margin: 8px 0; padding: 0 10px; box-sizing: border-box; }
+  .err { color: #B0000F; font-size: 14px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; }
+  .sheet { background: #fff; padding: 28px; border-radius: 16px; width: 320px; }
+</style>
+</head>
+<body>
+<!-- Built the way AI tools often build prototypes: one page, client-side routes,
+     clickable <div>s with no button role, no <form> elements.
+     Planted on purpose:
+       - Sign up accepts empty fields                 (missing validation)
+       - Projects list has no error state on fetch    (missing error state)
+     Handled correctly (should NOT be reported):
+       - Invite modal shows an error when the email is empty -->
+<div id="root"></div>
+<script>
+  const state = { route: location.pathname.replace(/^\/app/, '') || '/', modal: false, inviteErr: '', projects: null };
+  const nav = (r) => { history.pushState({}, '', '/app' + r); state.route = r; state.modal = false; render(); };
+  window.onpopstate = () => { state.route = location.pathname.replace(/^\/app/, '') || '/'; render(); };
+
+  fetch('/api/projects').then((r) => r.json()).then((j) => { state.projects = j.items; render(); });
+
+  function h(html) { document.getElementById('root').innerHTML = html; }
+  function on(sel, fn) { document.querySelectorAll(sel).forEach((el) => el.addEventListener('click', fn)); }
+
+  function render() {
+    const r = state.route;
+    if (r === '/') {
+      h(`<h1>Plan work, minus the chaos</h1><p>Taskly keeps your team's tasks in one place.</p>
+         <div class="btn" id="signup">Get started</div><div class="btn ghost" id="tour">Take a tour</div>`);
+      on('#signup', () => nav('/signup')); on('#tour', () => nav('/tour'));
+    } else if (r === '/tour') {
+      h(`<h1>How Taskly works</h1><p>Boards, tasks, done.</p><div class="btn ghost" id="back">Back</div>`);
+      on('#back', () => nav('/'));
+    } else if (r === '/signup') {
+      h(`<h1>Create your account</h1>
+         <input placeholder="Name"><input placeholder="Work email">
+         <div class="btn" id="create">Create account</div><div class="btn ghost" id="back">Back</div>`);
+      on('#create', () => nav('/projects')); on('#back', () => nav('/'));
+    } else if (r === '/projects') {
+      const list = state.projects
+        ? state.projects.map((p, i) => `<div class="card" data-i="${i}">${p}</div>`).join('')
+        : '<p>Loading projects…</p>';
+      h(`<h1>Your projects</h1>${list}<div class="btn" id="invite">Invite teammate</div>
+         ${state.modal ? `<div class="modal"><div class="sheet" role="dialog"><h2>Invite a teammate</h2>
+           <input id="email" placeholder="Email">${state.inviteErr ? `<p class="err" role="alert">${state.inviteErr}</p>` : ''}
+           <div class="btn" id="send">Send invite</div><div class="btn ghost" id="close">Cancel</div></div></div>` : ''}`);
+      on('.card', () => nav('/board'));
+      on('#invite', () => { state.modal = true; state.inviteErr = ''; render(); });
+      on('#close', () => { state.modal = false; render(); });
+      on('#send', () => {
+        const v = document.getElementById('email').value.trim();
+        if (!v) { state.inviteErr = 'Enter an email address.'; render(); } else { state.modal = false; render(); }
+      });
+    } else if (r === '/board') {
+      h(`<h1>Website redesign</h1><p>3 tasks</p><div class="btn ghost" id="back">All projects</div>`);
+      on('#back', () => nav('/projects'));
+    }
+  }
+  render();
+</script>
+</body>
+</html>

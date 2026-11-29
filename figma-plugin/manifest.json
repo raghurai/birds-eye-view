@@ -1,0 +1,10 @@
+{
+  "name": "Bird's eye view",
+  "id": "birds-eye-view-dev",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}

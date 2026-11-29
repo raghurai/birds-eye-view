@@ -1,0 +1,46 @@
+<style>
+  body { margin: 0; font: 13px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; color: var(--figma-color-text, #1D1D1F); background: var(--figma-color-bg, #fff); }
+  header { display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px; font-weight: 700; font-size: 14px; }
+  header i { width: 22px; height: 22px; border-radius: 6px; background: #1D1D1F; display: grid; place-items: center; }
+  .sub { padding: 0 16px 12px; color: var(--figma-color-text-secondary, #6E6E73); line-height: 1.4; }
+  #go { margin: 0 16px 12px; width: calc(100% - 32px); height: 36px; border: 0; border-radius: 8px; background: #0071E3; color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  #out { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+  h2 { font-size: 15px; margin: 4px 0 0; }
+  .issue { all: unset; display: block; cursor: pointer; border: 1px solid var(--figma-color-border, #E5E5EA); border-radius: 10px; padding: 12px; }
+  .issue:hover, .issue:focus-visible { border-color: #0071E3; }
+  .kind { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #8A2400; background: #FCEEE6; }
+  .t { font-weight: 600; margin: 6px 0 4px; }
+  .why { color: var(--figma-color-text-secondary, #6E6E73); line-height: 1.4; }
+  .err { color: #B0000F; }
+</style>
+<header>
+  <i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg></i>
+  Bird's eye view
+</header>
+<div class="sub">Reads the prototype connections on this page and lists the screens your flow is missing. It doesn't change your file.</div>
+<button id="go">Find missing screens</button>
+<div id="out" aria-live="polite"></div>
+<script>
+  const out = document.getElementById('out');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  document.getElementById('go').onclick = () => {
+    out.replaceChildren(el('div', 'why', 'Reading the flow…'));
+    parent.postMessage({ pluginMessage: { type: 'scan' } }, '*');
+  };
+  onmessage = (e) => {
+    const m = e.data.pluginMessage;
+    if (!m || m.type !== 'result') return;
+    const d = m.data;
+    if (d.error) return out.replaceChildren(el('div', 'err', d.error));
+    out.replaceChildren(
+      el('h2', '', d.missing.length ? d.missing.length + ' missing screens' : 'Nothing missing found'),
+      el('div', 'why', d.screens + ' screens · ' + d.links + ' links')
+    );
+    for (const i of d.missing) {
+      const b = el('button', 'issue');
+      b.append(el('span', 'kind', i.kind), el('div', 't', 'Missing: ' + i.title), el('div', 'why', i.why));
+      b.onclick = () => parent.postMessage({ pluginMessage: { type: 'focus', id: i.id } }, '*');
+      out.append(b);
+    }
+  };
+</script>

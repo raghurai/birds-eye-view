@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Northwind checkout (sample prototype)</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; color: #1D1D1F; }
+  .screen { display: none; padding: 40px; max-width: 520px; }
+  .screen.on { display: block; }
+  button, a.btn { display: inline-block; margin: 6px 6px 0 0; padding: 12px 18px; border-radius: 10px; border: 0; background: #1D1D1F; color: #fff; font: 600 15px system-ui; cursor: pointer; text-decoration: none; }
+  .ghost { background: #F5F5F7; color: #1D1D1F; }
+  input { display: block; width: 100%; height: 40px; margin: 8px 0; padding: 0 10px; box-sizing: border-box; }
+  .wide { width: 700px; height: 20px; background: #eee; }
+</style>
+</head>
+<body>
+<!-- Problems planted on purpose:
+     - "Apply promo" does nothing
+     - Product detail has no way back (dead end)
+     - Shipping form accepts empty fields
+     - Recommendations fetch has no error state
+     - A 700px wide banner overflows small screens -->
+<div id="cart" class="screen on">
+  <h1>Your cart</h1>
+  <div class="wide"></div>
+  <p>Linen shirt · $48</p>
+  <p id="recs">Loading recommendations…</p>
+  <button onclick="go('product')">View linen shirt</button>
+  <button class="ghost" onclick="/* not built yet */">Apply promo</button>
+  <button onclick="go('shipping')">Checkout</button>
+</div>
+<div id="product" class="screen">
+  <h1>Linen shirt</h1>
+  <p>Relaxed fit, 100% linen.</p>
+</div>
+<div id="shipping" class="screen">
+  <h1>Shipping</h1>
+  <form onsubmit="event.preventDefault(); go('payment')">
+    <input placeholder="Full name">
+    <input placeholder="Address">
+    <button type="submit">Continue to payment</button>
+  </form>
+  <button class="ghost" onclick="go('cart')">Back to cart</button>
+</div>
+<div id="payment" class="screen">
+  <h1>Payment</h1>
+  <button onclick="go('done')">Pay $48</button>
+  <button class="ghost" onclick="go('shipping')">Back</button>
+</div>
+<div id="done" class="screen">
+  <h1>Thank you, your order is confirmed</h1>
+  <button onclick="go('cart')">Keep shopping</button>
+</div>
+<script>
+  function go(id) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
+    location.hash = id;
+  }
+  fetch('/api/recommendations').then((r) => r.json()).then((j) => {
+    document.getElementById('recs').textContent = 'You may also like: ' + j.items.join(', ');
+  });
+</script>
+</body>
+</html>
