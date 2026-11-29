@@ -338,12 +338,12 @@ if (DEMO) {
   close.onmouseenter = () => { close.style.background = '#CCE0F7'; };
   close.onmouseleave = () => { close.style.background = ''; };
   const note = el('div', { style: 'display:flex;align-items:center;gap:12px;padding:5px 12px 5px 24px;background:#E5F0FC;color:#0058B9;font-size:13px;border-bottom:1px solid #CCE0F7' },
-    el('span', {}, 'Live demo: a saved scan of the sample prototype. To scan your own links, run Bird’s eye view on your computer. ',
+    el('span', {}, 'Live demo: a saved scan of Pulse, a sample analytics dashboard. To scan your own links, run Bird’s eye view on your computer. ',
       el('a', { href: 'https://github.com/raghurai/birds-eye-view#run-it', style: 'color:#0058B9;font-weight:600' }, 'Setup takes 2 minutes →')),
     close);
   close.onclick = () => note.remove();
   document.body.insertBefore(note, document.querySelector('main'));
-  $('url').value = 'http://localhost:5173/app';
+  $('url').value = 'http://localhost:5173/dashboard';
   $('url').readOnly = true;
   const show = async () => {
     $('go').disabled = true; clearResults();

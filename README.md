@@ -30,7 +30,7 @@ Or scan a link straight away: `node src/cli.js http://localhost:3000`
 npm run sample       # serves two demo prototypes on :5173
 ```
 
-Then scan `http://localhost:5173/app`. It finds 6 screens and 2 missing ones.
+Then scan `http://localhost:5173/dashboard` (an analytics dashboard) or `http://localhost:5173/app`. Each has 6 screens and 2 missing ones.
 
 ## Figma plugin
 

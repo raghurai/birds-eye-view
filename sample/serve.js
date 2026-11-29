@@ -13,6 +13,8 @@ const json = (res, body) => { res.writeHead(200, { 'Content-Type': 'application/
 http.createServer((req, res) => {
   if (req.url.startsWith('/api/recommendations')) return json(res, { items: ['Canvas tote', 'Wool socks'] });
   if (req.url.startsWith('/api/projects')) return json(res, { items: ['Website redesign', 'Q1 launch'] });
+  if (req.url.startsWith('/api/metrics')) return json(res, { kpis: [{ label: 'Active users', value: '12,480' }, { label: 'Revenue', value: '$84.2k' }, { label: 'Churn', value: '2.1%' }, { label: 'NPS', value: '46' }] });
+  if (req.url === '/dashboard' || req.url.startsWith('/dashboard/')) return html(res, 'dashboard.html');
   if (req.url === '/app' || req.url.startsWith('/app/')) return html(res, 'app.html');
   html(res, 'index.html');
 }).listen(5173, '127.0.0.1', () => console.log('Sample prototypes for Bird’s eye view at http://localhost:5173 and http://localhost:5173/app'));
